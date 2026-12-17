@@ -22,11 +22,14 @@ export const calculateVirtualDues = async (studentId, academicYear = getCurrentA
   if (student.fee_exempted) return { virtualDues: [], payments: [] }; // No dues if exempted
 
   // Fetch class mapping separately to avoid FK relationship issues
+  // Order by latest and use limit(1).maybeSingle() so duplicate class_students rows don't drop class fees
   const { data: classMap } = await supabase
     .from("class_students")
     .select("class_id")
     .eq("student_id", studentId)
-    .single();
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
 
   let className = null;
   if (classMap && classMap.class_id) {
